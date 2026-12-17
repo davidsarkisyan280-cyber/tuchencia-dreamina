@@ -35,20 +35,29 @@
         </div>
 
         <div id="imageInputSection" hidden>
-            <label for="imageFile">Исходное изображение</label>
+            <label for="imageFile">Исходные изображения</label>
+
             <label class="upload-area" for="imageFile">
                 <span class="upload-icon">＋</span>
-                <strong>Загрузить изображение</strong>
-                <small>Нажми, чтобы выбрать изображение</small>
-                <input id="imageFile" type="file"
-                    accept="image/png,image/jpeg,image/webp">
+                <strong>Загрузить изображения</strong>
+                <small>Выбери от 1 до 21 изображений JPG, PNG или WebP</small>
+                <input
+                    id="imageFile"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    multiple
+                >
             </label>
 
-            <div id="imagePreviewBox" class="image-preview-box" hidden>
-                <img id="imagePreview" alt="Предпросмотр изображения">
-                <button type="button" id="removeImage" class="remove-image">
-                    Удалить изображение
+            <div class="image-selection-info">
+                <span id="imageCount">Выбрано: 0 / 21</span>
+                <button type="button" id="clearImages" class="clear-images" hidden>
+                    Удалить все
                 </button>
+            </div>
+
+            <div id="imagePreviewBox" class="image-preview-box" hidden>
+                <div id="imagePreviewGrid" class="image-preview-grid"></div>
             </div>
         </div>
 
@@ -184,4 +193,4 @@
 
 <script src="script.js"></script>
 </body>
-</html>
+        </html>
