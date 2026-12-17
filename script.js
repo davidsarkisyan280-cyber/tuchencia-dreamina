@@ -3,11 +3,18 @@ const API_BASE = "https://api.air.fail/public";
 const USERNAME_KEY = "tuchencia_ai_username";
 const API_KEY_STORAGE = "sk-3WSTw_p1SYIoG_CYACH5KaqxTunob";
 
+const MAX_IMAGES = 21;
+const ALLOWED_IMAGE_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+];
+
 const $ = id => document.getElementById(id);
 
 let generationMode = "text";
-let selectedImage = null;
-let imagePreviewUrl = null;
+let selectedImages = [];
+let imagePreviewUrls = [];
 
 function normalizeUsername(value) {
     return value.trim().replace(/^@/, "");
@@ -38,6 +45,13 @@ function initializeApp() {
 
     $("apiKeyInput").value =
         localStorage.getItem(API_KEY_STORAGE) || "";
+
+    updateImageInterface();
+}
+
+function revokeImagePreviewUrls() {
+    imagePreviewUrls.forEach(url => URL.revokeObjectURL(url));
+    imagePreviewUrls = [];
 }
 
 // Первоначальная настройка
@@ -157,48 +171,101 @@ document.querySelectorAll(".mode-button").forEach(button => {
     });
 });
 
-// Загрузка изображения
+// Обновление счётчика и миниатюр
+function updateImageInterface() {
+    $("imageCount").textContent =
+        `Выбрано: ${selectedImages.length} / ${MAX_IMAGES}`;
+
+    $("clearImages").hidden = selectedImages.length === 0;
+    $("imagePreviewBox").hidden = selectedImages.length === 0;
+
+    revokeImagePreviewUrls();
+
+    const grid = $("imagePreviewGrid");
+    grid.replaceChildren();
+
+    selectedImages.forEach((file, index) => {
+        const item = document.createElement("div");
+        item.className = "image-preview-item";
+
+        const image = document.createElement("img");
+        image.alt = `Изображение ${index + 1}`;
+        image.src = URL.createObjectURL(file);
+
+        imagePreviewUrls.push(image.src);
+
+        const number = document.createElement("span");
+        number.className = "image-number";
+        number.textContent = `${index + 1}`;
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "remove-image";
+        removeButton.textContent = "×";
+        removeButton.title = "Удалить изображение";
+        removeButton.setAttribute(
+            "aria-label",
+            `Удалить изображение ${index + 1}`
+        );
+
+        removeButton.addEventListener("click", () => {
+            selectedImages.splice(index, 1);
+            updateImageInterface();
+
+            $("status").textContent =
+                "Изображение удалено. Выбрано: " +
+                selectedImages.length;
+        });
+
+        item.append(image, number, removeButton);
+        grid.appendChild(item);
+    });
+}
+
+// Загрузка изображений
 $("imageFile").addEventListener("change", event => {
-    const file = event.target.files[0];
+    const files = Array.from(event.target.files || []);
 
-    if (!file) return;
+    if (!files.length) return;
 
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        $("status").textContent =
-            "Поддерживаются JPG, PNG и WebP.";
-        event.target.value = "";
-        return;
+    const validFiles = files.filter(file =>
+        ALLOWED_IMAGE_TYPES.includes(file.type)
+    );
+
+    const invalidCount = files.length - validFiles.length;
+
+    const remainingSlots = MAX_IMAGES - selectedImages.length;
+
+    const filesToAdd = validFiles.slice(0, remainingSlots);
+
+    selectedImages.push(...filesToAdd);
+
+    updateImageInterface();
+
+    let message = `Добавлено изображений: ${filesToAdd.length}. ` +
+        `Всего: ${selectedImages.length}/${MAX_IMAGES}.`;
+
+    if (invalidCount > 0) {
+        message += ` Пропущено неподдерживаемых файлов: ${invalidCount}.`;
     }
 
-    selectedImage = file;
-
-    if (imagePreviewUrl) {
-        URL.revokeObjectURL(imagePreviewUrl);
+    if (validFiles.length > remainingSlots) {
+        message += " Достигнут лимит в 21 изображение.";
     }
 
-    imagePreviewUrl = URL.createObjectURL(file);
+    $("status").textContent = message;
 
-    $("imagePreview").src = imagePreviewUrl;
-    $("imagePreviewBox").hidden = false;
-
-    $("status").textContent =
-        "Изображение загружено: " + file.name;
+    // Позволяет повторно выбрать тот же файл
+    event.target.value = "";
 });
 
-// Удаление изображения
-$("removeImage").addEventListener("click", () => {
-    selectedImage = null;
+// Удалить все изображения
+$("clearImages").addEventListener("click", () => {
+    selectedImages = [];
 
-    if (imagePreviewUrl) {
-        URL.revokeObjectURL(imagePreviewUrl);
-        imagePreviewUrl = null;
-    }
+    updateImageInterface();
 
-    $("imageFile").value = "";
-    $("imagePreview").removeAttribute("src");
-    $("imagePreviewBox").hidden = true;
-
-    $("status").textContent = "Изображение удалено.";
+    $("status").textContent = "Все изображения удалены.";
 });
 
 // Получение ссылки на видео из ответа AIR
@@ -249,9 +316,18 @@ $("generateButton").addEventListener("click", async () => {
         return;
     }
 
-    if (generationMode === "image" && !selectedImage) {
+    if (
+        generationMode === "image" &&
+        selectedImages.length === 0
+    ) {
         $("status").textContent =
-            "Сначала загрузите изображение.";
+            "Сначала загрузите хотя бы одно изображение.";
+        return;
+    }
+
+    if (selectedImages.length > MAX_IMAGES) {
+        $("status").textContent =
+            "Можно использовать не более 21 изображения.";
         return;
     }
 
@@ -283,15 +359,18 @@ $("generateButton").addEventListener("click", async () => {
     formData.append("info", JSON.stringify(payload));
 
     if (generationMode === "image") {
-        formData.append("file", selectedImage, selectedImage.name);
+        selectedImages.forEach(file => {
+            formData.append("file", file, file.name);
+        });
     }
 
     const button = $("generateButton");
 
     button.disabled = true;
+
     $("status").textContent =
         generationMode === "image"
-            ? "Отправка изображения в AIR..."
+            ? `Отправка ${selectedImages.length} изображений в AIR...`
             : "Отправка запроса в AIR...";
 
     try {
@@ -306,12 +385,12 @@ $("generateButton").addEventListener("click", async () => {
             }
         );
 
-        const text = await response.text();
+        const responseText = await response.text();
 
         let data;
 
         try {
-            data = JSON.parse(text);
+            data = JSON.parse(responseText);
         } catch {
             throw new Error("AIR вернул некорректный ответ.");
         }
@@ -334,7 +413,6 @@ $("generateButton").addEventListener("click", async () => {
         } else {
             $("status").textContent =
                 "Запрос принят. Ответ AIR сохранён в консоли браузера. Возможно, генерация ещё выполняется.";
-
         }
 
     } catch (error) {
@@ -347,6 +425,7 @@ $("generateButton").addEventListener("click", async () => {
     }
 });
 
+// Enter для Username
 $("setupUsername").addEventListener("keydown", event => {
     if (event.key === "Enter") {
         $("saveUsername").click();
