@@ -1,154 +1,187 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <title>Tuchencia AI</title>
-  <meta name="description" content="Tuchencia AI — создание видео с помощью искусственного интеллекта">
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>Tuchencia AI</title>
+    <meta name="description" content="Tuchencia AI — генератор ИИ-видео">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <header class="header">
+<header class="header">
     <a class="brand" href="#">
-      <span class="brand-icon">T</span>
-      <span>Tuchencia <b>AI</b></span>
+        <span class="brand-icon">T</span>
+        <span>Tuchencia <b>AI</b></span>
     </a>
+    <button class="settings-button" id="settingsButton">⚙ Настройки</button>
+</header>
 
-    <button class="settings-button" id="settingsButton">
-      ⚙ Настройки
-    </button>
-  </header>
-
-  <main class="main">
-
+<main class="main">
     <section class="welcome">
-      <span class="eyebrow">AI VIDEO GENERATOR</span>
-      <h1>Твои идеи.<br><span>Твои видео.</span></h1>
-      <p>Создавай видео с помощью искусственного интеллекта.</p>
+        <span class="eyebrow">AI VIDEO GENERATOR</span>
+        <h1>Твои идеи.<br><span>Твои видео.</span></h1>
+        <p>Создавай видео с помощью искусственного интеллекта.</p>
     </section>
 
     <section class="generator">
-      <h2>Создание видео</h2>
+        <h2>Создание видео</h2>
 
-      <label for="model">Модель</label>
-      <select id="model">
-        <option value="seedance">Seedance 2</option>
-        <option value="seedance_2_dreamina">Dreamina 2</option>
-      </select>
-
-      <label for="prompt">Описание видео</label>
-      <textarea id="prompt" maxlength="2000"
-        placeholder="Опиши видео, которое хочешь создать..."></textarea>
-
-      <div class="settings-grid">
-        <div>
-          <label for="ratio">Формат</label>
-          <select id="ratio">
-            <option value="16:9">16:9</option>
-            <option value="9:16">9:16</option>
-            <option value="1:1">1:1</option>
-          </select>
+        <label>Режим генерации</label>
+        <div class="mode-switch">
+            <button class="mode-button active" data-mode="text">Text-to-Video</button>
+            <button class="mode-button" data-mode="image">Image-to-Video</button>
         </div>
 
-        <div>
-          <label for="duration">Длительность</label>
-          <select id="duration">
-            <option value="5">5 секунд</option>
-            <option value="10">10 секунд</option>
-            <option value="15">15 секунд</option>
-          </select>
+        <div id="imageInputSection" hidden>
+            <label for="imageFile">Исходное изображение</label>
+            <label class="upload-area" for="imageFile">
+                <span class="upload-icon">＋</span>
+                <strong>Загрузить изображение</strong>
+                <small>Нажми, чтобы выбрать изображение</small>
+                <input id="imageFile" type="file"
+                    accept="image/png,image/jpeg,image/webp">
+            </label>
+
+            <div id="imagePreviewBox" class="image-preview-box" hidden>
+                <img id="imagePreview" alt="Предпросмотр изображения">
+                <button type="button" id="removeImage" class="remove-image">
+                    Удалить изображение
+                </button>
+            </div>
         </div>
-      </div>
 
-      <label for="resolution">Разрешение</label>
-      <select id="resolution">
-        <option value="720p">720p</option>
-      </select>
+        <label for="model">Модель</label>
+        <select id="model">
+            <option value="seedance">Seedance 2</option>
+            <option value="seedance_2_dreamina">Dreamina 2</option>
+        </select>
 
-      <button class="generate-button" id="generateButton">
-        ✦ Создать видео
-      </button>
+        <label for="prompt">Описание видео</label>
+        <textarea id="prompt" maxlength="2000"
+            placeholder="Опиши видео, которое хочешь создать..."></textarea>
 
-      <p id="status" class="status">Готово к созданию видео</p>
+        <div class="settings-grid">
+            <div>
+                <label for="ratio">Формат</label>
+                <select id="ratio">
+                    <option value="16:9">16:9</option>
+                    <option value="9:16">9:16</option>
+                    <option value="1:1">1:1</option>
+                    <option value="4:3">4:3</option>
+                    <option value="3:4">3:4</option>
+                    <option value="21:9">21:9</option>
+                </select>
+            </div>
+            <div>
+                <label for="duration">Длительность</label>
+                <select id="duration">
+                    <option value="5">5 секунд</option>
+                    <option value="10">10 секунд</option>
+                    <option value="15">15 секунд</option>
+                </select>
+            </div>
+        </div>
+
+        <label for="resolution">Разрешение</label>
+        <select id="resolution">
+            <option value="720p">720p</option>
+        </select>
+
+        <button class="generate-button" id="generateButton">
+            ✦ Создать видео
+        </button>
+
+        <p id="status" class="status">Готово к созданию видео</p>
     </section>
 
     <section class="result">
-      <h2>Результат</h2>
+        <h2>Результат</h2>
 
-      <div class="video-preview" id="videoPreview">
-        <video id="resultVideo" controls playsinline></video>
+        <div class="video-preview">
+            <video id="resultVideo" controls playsinline></video>
 
-        <div class="watermark" id="watermark">
-          <strong>Tuchencia AI</strong>
-          <span id="watermarkUsername">@свой_юзернейм</span>
+            <div class="watermark" id="watermark">
+                <strong>Tuchencia AI</strong>
+                <span id="watermarkUsername">@свой_юзернейм</span>
+            </div>
+
+            <div class="empty-preview" id="emptyPreview">
+                <div class="play-icon">▶</div>
+                <p>Здесь появится твоё видео</p>
+            </div>
         </div>
 
-        <div class="empty-preview" id="emptyPreview">
-          <div class="play-icon">▶</div>
-          <p>Здесь появится твоё видео</p>
-        </div>
-      </div>
-
-      <a id="downloadButton" class="download-button" hidden download>
-        Скачать видео
-      </a>
+        <a id="downloadButton" class="download-button" hidden download>
+            Скачать видео
+        </a>
     </section>
+</main>
 
-  </main>
-
-  <footer>
+<footer>
     <strong>Tuchencia AI</strong>
     <p>AI Video Generator · 2026</p>
-  </footer>
+</footer>
 
-  <!-- Первоначальная настройка -->
-  <div class="modal" id="setupModal">
+<div class="modal" id="setupModal">
     <div class="modal-content">
-      <div class="modal-logo">T</div>
-      <h2>Добро пожаловать!</h2>
-      <p>Придумай Username для своего аккаунта Tuchencia AI.</p>
+        <div class="modal-logo">T</div>
+        <h2>Добро пожаловать!</h2>
+        <p>Придумай Username для своего аккаунта Tuchencia AI.</p>
 
-      <label for="setupUsername">Username</label>
-      <div class="username-field">
-        <span>@</span>
-        <input id="setupUsername" maxlength="24"
-          placeholder="свой_юзернейм" autocomplete="username">
-      </div>
+        <label for="setupUsername">Username</label>
+        <div class="username-field">
+            <span>@</span>
+            <input id="setupUsername" maxlength="24"
+                placeholder="свой_юзернейм">
+        </div>
 
-      <p class="hint">От 3 до 24 символов: латинские буквы, цифры и _.</p>
-
-      <button id="saveUsername" class="generate-button">
-        Продолжить
-      </button>
-
-      <p id="setupError" class="error"></p>
+        <p class="hint">3–24 символа: латинские буквы, цифры и _.</p>
+        <button id="saveUsername" class="generate-button">Продолжить</button>
+        <p id="setupError" class="error"></p>
     </div>
-  </div>
+</div>
 
-  <!-- Настройки -->
-  <div class="modal" id="settingsModal">
+<div class="modal" id="settingsModal">
     <div class="modal-content">
-      <button class="close-button" id="closeSettings">✕</button>
+        <button class="close-button" id="closeSettings">✕</button>
 
-      <h2>Настройки</h2>
+        <h2>Настройки</h2>
 
-      <label for="settingsUsername">Username</label>
-      <div class="username-field">
-        <span>@</span>
-        <input id="settingsUsername" maxlength="24"
-          placeholder="свой_юзернейм">
-      </div>
+        <label for="settingsUsername">Username</label>
+        <div class="username-field">
+            <span>@</span>
+            <input id="settingsUsername" maxlength="24"
+                placeholder="свой_юзернейм">
+        </div>
 
-      <button id="updateUsername" class="generate-button">
-        Сохранить Username
-      </button>
+        <button id="updateUsername" class="generate-button">
+            Сохранить Username
+        </button>
 
-      <p id="settingsMessage" class="status"></p>
+        <hr>
+
+        <h3>Подключение AIR API</h3>
+        <label for="apiKeyInput">AIR API Key</label>
+        <div class="username-field">
+            <input id="apiKeyInput" type="password"
+                autocomplete="off" placeholder="Введите API Key">
+        </div>
+
+        <button id="saveApiKey" class="generate-button">
+            Сохранить API Key
+        </button>
+
+        <button id="checkApi" class="settings-button check-button">
+            Проверить подключение
+        </button>
+
+        <p id="settingsMessage" class="status"></p>
+        <p id="apiStatus" class="status"></p>
     </div>
-  </div>
+</div>
 
-  <script src="script.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
