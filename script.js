@@ -5,14 +5,9 @@ const API_KEY_STORAGE = "sk-3WSTw_p1SYIoG_CYACH5KaqxTunob";
 
 const $ = id => document.getElementById(id);
 
-const setupModal = $("setupModal");
-const settingsModal = $("settingsModal");
-
-const setupUsername = $("setupUsername");
-const settingsUsername = $("settingsUsername");
-
-const generateButton = $("generateButton");
-const statusElement = $("status");
+let generationMode = "text";
+let selectedImage = null;
+let imagePreviewUrl = null;
 
 function normalizeUsername(value) {
     return value.trim().replace(/^@/, "");
@@ -36,17 +31,18 @@ function initializeApp() {
 
     if (username && isValidUsername(username)) {
         updateInterface(username);
-        setupModal.style.display = "none";
+        $("setupModal").style.display = "none";
     } else {
-        setupModal.style.display = "flex";
+        $("setupModal").style.display = "flex";
     }
 
     $("apiKeyInput").value =
         localStorage.getItem(API_KEY_STORAGE) || "";
 }
 
+// Первоначальная настройка
 $("saveUsername").addEventListener("click", () => {
-    const username = normalizeUsername(setupUsername.value);
+    const username = normalizeUsername($("setupUsername").value);
 
     if (!isValidUsername(username)) {
         $("setupError").textContent =
@@ -55,12 +51,12 @@ $("saveUsername").addEventListener("click", () => {
     }
 
     saveUsername(username);
-    $("setupError").textContent = "";
-    setupModal.style.display = "none";
+    $("setupModal").style.display = "none";
 });
 
+// Настройки
 $("settingsButton").addEventListener("click", () => {
-    settingsUsername.value =
+    $("settingsUsername").value =
         localStorage.getItem(USERNAME_KEY) || "";
 
     $("apiKeyInput").value =
@@ -69,15 +65,15 @@ $("settingsButton").addEventListener("click", () => {
     $("settingsMessage").textContent = "";
     $("apiStatus").textContent = "";
 
-    settingsModal.style.display = "flex";
+    $("settingsModal").style.display = "flex";
 });
 
 $("closeSettings").addEventListener("click", () => {
-    settingsModal.style.display = "none";
+    $("settingsModal").style.display = "none";
 });
 
 $("updateUsername").addEventListener("click", () => {
-    const username = normalizeUsername(settingsUsername.value);
+    const username = normalizeUsername($("settingsUsername").value);
 
     if (!isValidUsername(username)) {
         $("settingsMessage").textContent =
@@ -91,6 +87,7 @@ $("updateUsername").addEventListener("click", () => {
         "Username успешно изменён!";
 });
 
+// AIR API KEY
 $("saveApiKey").addEventListener("click", () => {
     const key = $("apiKeyInput").value.trim();
 
@@ -101,22 +98,23 @@ $("saveApiKey").addEventListener("click", () => {
 
     localStorage.setItem(API_KEY_STORAGE, key);
 
-    $("apiStatus").textContent = "API Key сохранён локально.";
+    $("apiStatus").textContent =
+        "API Key сохранён локально.";
 });
 
+// Проверка API
 $("checkApi").addEventListener("click", async () => {
     const key = localStorage.getItem(API_KEY_STORAGE);
 
     if (!key) {
-        $("apiStatus").textContent = "Сначала сохраните API Key.";
+        $("apiStatus").textContent = "Введите API Key.";
         return;
     }
 
-    $("apiStatus").textContent = "Проверяем подключение...";
+    $("apiStatus").textContent = "Проверка подключения...";
 
     try {
         const response = await fetch(`${API_BASE}/video`, {
-            method: "GET",
             headers: {
                 "Authorization": key
             }
@@ -128,103 +126,106 @@ $("checkApi").addEventListener("click", async () => {
 
         const data = await response.json();
 
-        console.log("AIR API models:", data);
+        console.log("AIR models:", data);
 
         $("apiStatus").textContent =
-            "Подключение успешно! Ответ AIR получен.";
+            "AIR API отвечает успешно.";
 
     } catch (error) {
-        console.error(error);
-
         $("apiStatus").textContent =
-            "Ошибка подключения: " + error.message;
-    }
-});
-
-generateButton.addEventListener("click", async () => {
-    const prompt = $("prompt").value.trim();
-
-    if (!prompt) {
-        statusElement.textContent = "Введите описание видео.";
-        return;
-    }
-
-    const key = localStorage.getItem(API_KEY_STORAGE);
-
-    if (!key) {
-        statusElement.textContent =
-            "Сначала добавьте AIR API Key в настройках.";
-        return;
-    }
-
-    const models = {
-        seedance: "seedance",
-        seedance_2_dreamina: "seedance_2_dreamina"
-    };
-
-    const model = models[$("model").value];
-
-    const payload = {
-        content: prompt,
-        info: {
-            duration: Number($("duration").value),
-            ratio: $("ratio").value,
-            resolution: $("resolution").value
-        }
-    };
-
-    generateButton.disabled = true;
-    statusElement.textContent = "Отправляем запрос...";
-
-    try {
-        const response = await fetch(
-            `${API_BASE}/video/${model}`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": key
-                },
-                body: JSON.stringify(payload)
-            }
-        );
-
-        const data = await response.json();
-
-        console.log("AIR generation response:", data);
-
-        if (!response.ok || data.success === false) {
-            throw new Error(
-                data.error || "HTTP " + response.status
-            );
-        }
-
-        const videoUrl =
-            data.file ||
-            data.video_url ||
-            data.url ||
-            data.data?.file ||
-            data.data?.url;
-
-        if (videoUrl) {
-            showVideo(videoUrl);
-            statusElement.textContent = "Видео получено!";
-        } else {
-            statusElement.textContent =
-                "Запрос принят. Ответ API: " +
-                JSON.stringify(data);
-        }
-
-    } catch (error) {
-        console.error(error);
-
-        statusElement.textContent =
             "Ошибка: " + error.message;
-    } finally {
-        generateButton.disabled = false;
     }
 });
 
+// Переключение режима
+document.querySelectorAll(".mode-button").forEach(button => {
+    button.addEventListener("click", () => {
+        generationMode = button.dataset.mode;
+
+        document.querySelectorAll(".mode-button")
+            .forEach(item => item.classList.remove("active"));
+
+        button.classList.add("active");
+
+        $("imageInputSection").hidden =
+            generationMode !== "image";
+
+        $("status").textContent =
+            generationMode === "image"
+                ? "Режим Image-to-Video"
+                : "Режим Text-to-Video";
+    });
+});
+
+// Загрузка изображения
+$("imageFile").addEventListener("change", event => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        $("status").textContent =
+            "Поддерживаются JPG, PNG и WebP.";
+        event.target.value = "";
+        return;
+    }
+
+    selectedImage = file;
+
+    if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+    }
+
+    imagePreviewUrl = URL.createObjectURL(file);
+
+    $("imagePreview").src = imagePreviewUrl;
+    $("imagePreviewBox").hidden = false;
+
+    $("status").textContent =
+        "Изображение загружено: " + file.name;
+});
+
+// Удаление изображения
+$("removeImage").addEventListener("click", () => {
+    selectedImage = null;
+
+    if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+        imagePreviewUrl = null;
+    }
+
+    $("imageFile").value = "";
+    $("imagePreview").removeAttribute("src");
+    $("imagePreviewBox").hidden = true;
+
+    $("status").textContent = "Изображение удалено.";
+});
+
+// Получение ссылки на видео из ответа AIR
+function findVideoUrl(data) {
+    const messages = Array.isArray(data)
+        ? data
+        : Array.isArray(data.message)
+            ? data.message
+            : Array.isArray(data.data)
+                ? data.data
+                : [];
+
+    for (const item of messages) {
+        if (item && typeof item.file === "string") {
+            return item.file;
+        }
+    }
+
+    return data.file ||
+        data.video_url ||
+        data.url ||
+        data.data?.file ||
+        data.data?.url ||
+        null;
+}
+
+// Отображение видео
 function showVideo(url) {
     const video = $("resultVideo");
 
@@ -238,13 +239,121 @@ function showVideo(url) {
     download.hidden = false;
 }
 
-setupUsername.addEventListener("keydown", event => {
+// Генерация видео
+$("generateButton").addEventListener("click", async () => {
+    const prompt = $("prompt").value.trim();
+
+    if (!prompt) {
+        $("status").textContent =
+            "Введите описание видео.";
+        return;
+    }
+
+    if (generationMode === "image" && !selectedImage) {
+        $("status").textContent =
+            "Сначала загрузите изображение.";
+        return;
+    }
+
+    const key = localStorage.getItem(API_KEY_STORAGE);
+
+    if (!key) {
+        $("status").textContent =
+            "Добавьте AIR API Key в настройках.";
+        return;
+    }
+
+    const model = $("model").value;
+
+    const versions = {
+        seedance: "seedance-2.0-fast",
+        seedance_2_dreamina: "dreamina-seedance-2-0-fast"
+    };
+
+    const payload = {
+        duration: Number($("duration").value),
+        ratio: $("ratio").value,
+        resolution: $("resolution").value,
+        version: versions[model]
+    };
+
+    const formData = new FormData();
+
+    formData.append("content", prompt);
+    formData.append("info", JSON.stringify(payload));
+
+    if (generationMode === "image") {
+        formData.append("file", selectedImage, selectedImage.name);
+    }
+
+    const button = $("generateButton");
+
+    button.disabled = true;
+    $("status").textContent =
+        generationMode === "image"
+            ? "Отправка изображения в AIR..."
+            : "Отправка запроса в AIR...";
+
+    try {
+        const response = await fetch(
+            `${API_BASE}/video/${model}`,
+            {
+                method: "POST",
+                headers: {
+                    "Authorization": key
+                },
+                body: formData
+            }
+        );
+
+        const text = await response.text();
+
+        let data;
+
+        try {
+            data = JSON.parse(text);
+        } catch {
+            throw new Error("AIR вернул некорректный ответ.");
+        }
+
+        console.log("AIR response:", data);
+
+        if (!response.ok || data.success === false) {
+            throw new Error(
+                data.error || "HTTP " + response.status
+            );
+        }
+
+        const videoUrl = findVideoUrl(data);
+
+        if (videoUrl) {
+            showVideo(videoUrl);
+
+            $("status").textContent =
+                "Видео получено успешно!";
+        } else {
+            $("status").textContent =
+                "Запрос принят. Ответ AIR сохранён в консоли браузера. Возможно, генерация ещё выполняется.";
+
+        }
+
+    } catch (error) {
+        console.error(error);
+
+        $("status").textContent =
+            "Ошибка: " + error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+
+$("setupUsername").addEventListener("keydown", event => {
     if (event.key === "Enter") {
         $("saveUsername").click();
     }
 });
 
-settingsUsername.addEventListener("keydown", event => {
+$("settingsUsername").addEventListener("keydown", event => {
     if (event.key === "Enter") {
         $("updateUsername").click();
     }
