@@ -194,6 +194,7 @@ textarea {
     gap: 9px;
     cursor: pointer;
     text-align: center;
+    padding: 18px;
 }
 
 .upload-area:hover {
@@ -219,31 +220,78 @@ textarea {
     display: none;
 }
 
-.image-preview-box {
+.image-selection-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
     margin-top: 14px;
+    color: #777386;
+    font-size: 13px;
+}
+
+.clear-images {
+    border: none;
+    background: transparent;
+    color: #bd5555;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.image-preview-box {
+    margin-top: 12px;
     padding: 12px;
     border: 1px solid #eae8f0;
     border-radius: 12px;
-    text-align: center;
 }
 
-.image-preview-box img {
+.image-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.image-preview-item {
+    position: relative;
+    min-width: 0;
+    aspect-ratio: 1 / 1;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #f2eff8;
+}
+
+.image-preview-item img {
+    width: 100%;
+    height: 100%;
     display: block;
-    max-width: 100%;
-    max-height: 280px;
-    margin: auto;
-    border-radius: 8px;
-    object-fit: contain;
+    object-fit: cover;
+}
+
+.image-number {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    padding: 4px 7px;
+    border-radius: 6px;
+    color: white;
+    background: rgba(30, 25, 45, .7);
+    font-size: 11px;
 }
 
 .remove-image {
-    margin-top: 12px;
-    border: 1px solid #eadede;
-    color: #bd5555;
-    background: white;
-    border-radius: 8px;
-    padding: 9px 15px;
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 27px;
+    height: 27px;
+    border: none;
+    border-radius: 50%;
+    color: white;
+    background: rgba(190, 65, 75, .92);
     cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
 }
 
 .generate-button {
@@ -468,4 +516,11 @@ hr {
     .welcome { padding: 35px 0; }
     .generator, .result { padding: 19px; }
     .modal-content { padding: 23px; }
-        }
+    .image-preview-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media(min-width: 650px) {
+    .image-preview-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
